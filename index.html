@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pro Crypto Dashboard</title>
+<style>
+body { margin:0; font-family: Inter, sans-serif; background:#0b1220; color:white; display:flex; }
+.sidebar { width:240px; background:#020617; height:100vh; padding:20px; border-right:1px solid #1e293b; }
+.sidebar h2 { margin-bottom:20px; }
+.nav { margin-bottom:10px; padding:12px; border-radius:10px; cursor:pointer; transition:0.2s; }
+.nav:hover { background:#1e293b; }
+.active { background:#22c55e; }
+.main { flex:1; padding:25px; overflow-y:auto; }
+.grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+.card { background:#111827; padding:18px; border-radius:14px; box-shadow:0 0 0 1px #1f2937; }
+h3 { margin-top:0; }
+input, textarea, select { width:100%; padding:10px; margin-top:6px; border-radius:8px; border:1px solid #1f2937; background:#020617; color:white; }
+button { margin-top:12px; padding:12px; width:100%; border:none; border-radius:10px; background:#22c55e; color:white; font-weight:bold; cursor:pointer; }
+button:hover { opacity:0.9; }
+.output { white-space:pre-wrap; background:#020617; padding:12px; border-radius:10px; margin-top:10px; }
+.hidden { display:none; }
+.history-item { padding:10px; border-bottom:1px solid #1f2937; cursor:pointer; }
+.history-item:hover { background:#1e293b; }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+<h2>Dashboard</h2>
+<div class="nav active" onclick="switchTab('analysis', this)">Coin Analysis</div>
+<div class="nav" onclick="switchTab('history', this)">Coin History</div>
+<div class="nav" onclick="switchTab('journal', this)">Journal</div>
+</div>
+
+<div class="main">
+
+<!-- ANALYSIS -->
+<div id="analysis">
+<div class="grid">
+<div class="card">
+<h3>Analyze Coin</h3>
+<input id="coin" placeholder="Coin Name">
+<input id="macro" placeholder="Macro Shift">
+<input id="mindshare" placeholder="Mindshare">
+<input id="buyers" placeholder="Marginal Buyers">
+<input id="liquidity" placeholder="Liquidity Flow">
+<textarea id="hold" placeholder="Why Not Exit"></textarea>
+<textarea id="catalyst" placeholder="Catalysts"></textarea>
+<input id="allocation" placeholder="Allocation %">
+<select id="conviction"><option>Strong</option><option>Medium</option><option>Weak</option></select>
+<textarea id="risk" placeholder="Risk"></textarea>
+<input id="trigger" placeholder="Buy Trigger">
+<input id="invalid" placeholder="Invalidation">
+<button onclick="saveCoin()">Save Analysis</button>
+</div>
+
+<div class="card">
+<h3>Summary</h3>
+<div class="output" id="output"></div>
+</div>
+</div>
+</div>
+
+<!-- HISTORY -->
+<div id="history" class="hidden">
+<div class="card">
+<h3>Past Coin Analysis</h3>
+<div id="historyList"></div>
+</div>
+<div class="card">
+<h3>Selected Analysis</h3>
+<div id="historyOutput" class="output"></div>
+</div>
+</div>
+
+<!-- JOURNAL -->
+<div id="journal" class="hidden">
+<div class="card">
+<h3>Daily Journal (Full)</h3>
+
+<input id="date" type="date">
+
+<input id="btcTrend" placeholder="BTC Trend Status">
+<textarea id="btcRelation" placeholder="Did my coins react before or after BTC?"></textarea>
+
+<textarea id="warning" placeholder="Warning Signs (news / breakdown / volume)"></textarea>
+
+<input id="bottomTime" placeholder="Time to bottom">
+<input id="sideways" placeholder="Time in sideways">
+
+<select id="structure">
+<option>Bullish</option>
+<option>Bearish</option>
+<option>Range</option>
+</select>
+
+<input id="recovery" placeholder="Expected recovery timeframe">
+
+<textarea id="strategy" placeholder="Accumulation strategy"></textarea>
+
+<textarea id="newCoins" placeholder="New coins researched"></textarea>
+<input id="skill" placeholder="Skill learned today">
+
+<input id="plan" placeholder="Did I follow my plan?">
+<textarea id="impulse" placeholder="Did I buy impulsively? Why?"></textarea>
+
+<input id="fomo" placeholder="Did I feel FOMO? Why?">
+<input id="riskChange" placeholder="Risk management change">
+
+<textarea id="mistakes" placeholder="Mistakes made"></textarea>
+<textarea id="lesson" placeholder="1 Lesson learned"></textarea>
+
+<button onclick="saveJournal()">Save</button>
+</div>
+
+<div class="card">
+<h3>Journal History</h3>
+<div id="journalOutput" class="output"></div>
+</div>
+</div>
+
+</div>
+
+<script>
+function switchTab(tab, el){
+ document.getElementById('analysis').classList.add('hidden');
+ document.getElementById('history').classList.add('hidden');
+ document.getElementById('journal').classList.add('hidden');
+ document.querySelectorAll('.nav').forEach(n=>n.classList.remove('active'));
+ el.classList.add('active');
+ document.getElementById(tab).classList.remove('hidden');
+ if(tab==='history') loadHistory();
+ if(tab==='journal') loadJournal();
+}
+
+function getData(){
+ return {
+ coin:val('coin'), macro:val('macro'), mind:val('mindshare'), buyers:val('buyers'), liq:val('liquidity'), hold:val('hold'), cat:val('catalyst'), alloc:val('allocation'), conv:val('conviction'), risk:val('risk'), trig:val('trigger'), inv:val('invalid')
+ };
+}
+
+function saveCoin(){
+ const data=getData();
+ let coins=JSON.parse(localStorage.getItem('coins'))||[];
+ coins.push(data);
+ localStorage.setItem('coins', JSON.stringify(coins));
+ renderSummary(data);
+}
+
+function renderSummary(d){
+ document.getElementById('output').innerText =
+`COIN: ${d.coin}\n\nMacro: ${d.macro}\nMindshare: ${d.mind}\nBuyers: ${d.buyers}\nLiquidity: ${d.liq}\n\nWhy Hold:\n${d.hold}\n\nCatalysts:\n${d.cat}\n\nRisk:\n${d.risk}\n\nTrigger: ${d.trig}\nInvalidation: ${d.inv}\n\nConviction: ${d.conv}\nAllocation: ${d.alloc}%`;
+}
+
+function loadHistory(){
+ let coins=JSON.parse(localStorage.getItem('coins'))||[];
+ let list=document.getElementById('historyList');
+ list.innerHTML='';
+ coins.slice().reverse().forEach((c,i)=>{
+ const div=document.createElement('div');
+ div.className='history-item';
+ div.innerText=c.coin;
+ div.onclick=()=>renderSummary(c);
+ list.appendChild(div);
+ });
+}
+
+function val(id){ return document.getElementById(id).value; }
+
+function saveJournal(){
+ const entry={date:val('date'),btc:val('btc'),coins:val('coins'),feeling:val('feeling'),lesson:val('lesson')};
+ let j=JSON.parse(localStorage.getItem('journal'))||[]; j.push(entry);
+ localStorage.setItem('journal',JSON.stringify(j)); loadJournal();
+}
+
+function loadJournal(){
+ let j=JSON.parse(localStorage.getItem('journal'))||[];
+ document.getElementById('journalOutput').innerText = j.slice().reverse().map(x=>
+`Date: ${x.date}\nBTC: ${x.btc}\nCoins: ${x.coins}\nFeeling: ${x.feeling}\nLesson: ${x.lesson}\n----------------`).join('\n\n');
+}
+</script>
+
+</body>
+</html>
